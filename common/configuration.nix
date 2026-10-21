@@ -38,6 +38,16 @@
 
   nix.settings.auto-optimise-store = true;
 
+  programs.git = {
+    enable = true;
+    config = {
+      user = {
+        name = "Kita Lembrik";
+        email = "kita@lembrik.eu";
+      };
+    };
+  };
+
   programs.mtr.enable = true;
   programs.zsh.enable = true;
   programs.zsh.ohMyZsh = {
