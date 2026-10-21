@@ -13,18 +13,17 @@
 
   # ── Storage ──────────────────────────────────────────────────────────────
   fileSystems."/" =
-    { device = "/dev/disk/by-uuid/d51565a4-6f15-419b-a222-3a51ce72ec00";
-      fsType = "ext4";
+    { device = "/dev/disk/by-uuid/85c72b48-2e17-4f30-beff-f996c4754a8e";
+      fsType = "btrfs";
     };
 
   fileSystems."/boot" =
-    { device = "/dev/disk/by-uuid/E309-170F";
+    { device = "/dev/disk/by-uuid/208A-15F9";
       fsType = "vfat";
       options = [ "fmask=0022" "dmask=0022" ];
     };
 
-  # No swap — MacBook Air M1 has unified memory; swap is on-chip by design
-  swapDevices = [ ];
+  swapDevices = [ { device = "/var/lib/swapfile"; size = 16 * 1024; } ];
 
   nixpkgs.hostPlatform = lib.mkDefault "aarch64-linux";
 }
