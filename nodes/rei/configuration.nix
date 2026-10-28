@@ -76,7 +76,40 @@
   ];
 
   # ── Programs & Shell ─────────────────────────────────────────────────────
-  programs.firefox.enable = true;
+  nixpkgs.config.chromium.enableWideVine = true;
+
+  programs.firefox = {
+    enable = true;
+    preferences = {
+      "media.gmp-widevinecdm.version" = "system-installed";
+      "media.gmp-widevinecdm.visible" = true;
+      "media.gmp-widevinecdm.enabled" = true;
+      "media.gmp-widevinecdm.autoupdate" = false;
+      "media.eme.enabled" = true;
+      "media.eme.encrypted-media-encryption-scheme.enabled" = true;
+    };
+    preferencesStatus = "default";
+    autoConfig = ''
+      pref("media.gmp-widevinecdm.version", "system-installed");
+      pref("media.gmp-widevinecdm.visible", true);
+      pref("media.gmp-widevinecdm.enabled", true);
+      pref("media.gmp-widevinecdm.autoupdate", false);
+      pref("media.eme.enabled", true);
+      pref("media.eme.encrypted-media-encryption-scheme.enabled", true);
+    '';
+  };
+
+  # Widevine CDM for ARM64 (Asahi / Apple Silicon)
+  systemd.tmpfiles.rules = [
+    "L+ /var/lib/widevine/gmp-widevinecdm/system-installed/libwidevinecdm.so - - - - ${pkgs.widevine-cdm}/share/google/chrome/WidevineCdm/_platform_specific/linux_arm64/libwidevinecdm.so"
+    "L+ /var/lib/widevine/gmp-widevinecdm/system-installed/manifest.json - - - - ${pkgs.widevine-cdm}/share/google/chrome/WidevineCdm/manifest.json"
+    "L+ /var/lib/widevine/WidevineCdm - - - - ${pkgs.widevine-cdm}/share/google/chrome/WidevineCdm"
+  ];
+
+  environment.sessionVariables = {
+    MOZ_GMP_PATH = "/var/lib/widevine/gmp-widevinecdm/system-installed";
+  };
+
   programs._1password.enable = true;
   programs._1password-gui = {
     enable = true;
@@ -100,6 +133,8 @@
     lm_sensors
     smartmontools
     wl-clipboard
+    chromium
+    google-chrome
   ];
 
   # ── User ─────────────────────────────────────────────────────────────────

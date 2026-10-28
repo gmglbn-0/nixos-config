@@ -276,7 +276,30 @@
         p7zip
         unrar
         gnome-connections
+        wdisplays
+        nwg-displays
       ];
+    };
+  };
+
+  # Specialisations (alternative boot options)
+  specialisation = {
+    egpu.configuration = {
+      # Disable Intel iGPU so Niri directly uses AMD eGPU as the sole GPU
+      boot.initrd.kernelModules = lib.mkForce [ "amdgpu" ];
+      boot.blacklistedKernelModules = [ "i915" "xe" ];
+      boot.kernelParams = [ "module_blacklist=i915,xe" ];
+
+      # Maximize performance on AC
+      services.auto-cpufreq.settings = {
+        charger = {
+          governor = "performance";
+          turbo = "always";
+        };
+      };
+
+      # Disable multi-GPU offload daemon as eGPU is the sole GPU
+      services.switcherooControl.enable = lib.mkForce false;
     };
   };
 

@@ -5,13 +5,11 @@
     extra-substituters = [
       "https://nix-community.cachix.org"
       "https://cache.nixos.org"
-      "https://attic.xuyh0120.win/lantian"
       "https://nixos-apple-silicon.cachix.org"
     ];
     trusted-public-keys = [
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-      "lantian:EeAUQ+W+6r7EtwnmYjeVwx5kOGEBpjlBfPlzGlTNvHc="
       "nixos-apple-silicon.cachix.org-1:8psDu5SA5dAD7qA0zMy5UT292TxeEPzIz8VVEr2Js20="
     ];
   };
@@ -34,10 +32,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nix-cachyos-kernel = {
-      url = "github:xddxdd/nix-cachyos-kernel/release";
-    };
-
     noctalia-shell = {
       url = "github:noctalia-dev/noctalia-shell";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -50,7 +44,7 @@
     };
   };
 
-  outputs = inputs @ { self, nixpkgs, nixos-hardware, lanzaboote, nix-cachyos-kernel, noctalia-shell, disko, ... }:
+  outputs = inputs @ { self, nixpkgs, nixos-hardware, lanzaboote, noctalia-shell, disko, ... }:
     with builtins; let
     
       inherit (nixpkgs) lib;
@@ -75,7 +69,7 @@
 
             ({ lib, ... }: { networking.hostName = hostname; })
 
-            { nixpkgs.overlays = [ noctalia-shell.overlays.default nix-cachyos-kernel.overlays.default inputs.antigravity-nix.overlays.default ]; }
+            { nixpkgs.overlays = [ noctalia-shell.overlays.default inputs.antigravity-nix.overlays.default ]; }
           ] ++ modules;
         };
 
