@@ -59,21 +59,6 @@
   };
   virtualisation.oci-containers.backend = "docker";
 
-  # kaas-bot
-  virtualisation.oci-containers.containers.kaas-bot = {
-    image = "kaas-bot";
-    ports = [ "3005:3000" ];
-    volumes = [ "/data/kaas-bot/data:/app/data" ];
-    environmentFiles = [ "/data/kaas-bot/.env" ];
-  };
-
-  # once-tagger
-  virtualisation.oci-containers.containers.once-tagger = {
-    image = "once-tagger";
-    volumes = [ "/data/once-tagger/data:/app/data" ];
-    environmentFiles = [ "/data/once-tagger/.env" ];
-  };
-
   # OpenSpeedTest
   virtualisation.oci-containers.containers.openspeedtest = {
     image = "openspeedtest/latest";
