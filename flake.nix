@@ -32,19 +32,19 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    noctalia-shell = {
-      url = "github:noctalia-dev/noctalia-shell";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     antigravity-nix.url = "github:jacopone/antigravity-nix";
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    kosh = {
+      url = "git+https://github.com/fennec-support/kosh.git?submodules=1";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = inputs @ { self, nixpkgs, nixos-hardware, lanzaboote, noctalia-shell, disko, ... }:
+  outputs = inputs @ { self, nixpkgs, nixos-hardware, lanzaboote, disko, kosh, ... }:
     with builtins; let
     
       inherit (nixpkgs) lib;
@@ -54,10 +54,10 @@
           inherit system;
           specialArgs = {
             inherit inputs;
-            prelude = import ./common/prelude.nix;
           };
           modules = [
             disko.nixosModules.disko
+            kosh.nixosModules.default
 
             ./common/configuration.nix
 
@@ -69,7 +69,19 @@
 
             ({ lib, ... }: { networking.hostName = hostname; })
 
-            { nixpkgs.overlays = [ noctalia-shell.overlays.default inputs.antigravity-nix.overlays.default ]; }
+            {
+              nixpkgs.overlays = [
+                inputs.antigravity-nix.overlays.default
+                kosh.overlays.default
+                (final: prev: {
+                  kosh = prev.kosh.overrideAttrs (old: {
+                    passthru = (old.passthru or { }) // {
+                      shellPath = "/bin/kosh";
+                    };
+                  });
+                })
+              ];
+            }
           ] ++ modules;
         };
 

@@ -5,24 +5,48 @@
     ./hardware-configuration.nix
   ];
 
-  # Boot
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
+  networking.firewall = {
+    enable = true;
+    allowedTCPPorts = [
+      80    # HTTP (Homepage Dashboard via Nginx)
+      445   # Samba
+      139   # Samba NetBIOS
+      8081  # qBittorrent WebUI
+      8082  # Homepage Dashboard (direct)
+      8083  # WebDAV
+      8096  # Jellyfin
+      7878  # Radarr
+      8989  # Sonarr
+      9696  # Prowlarr
+    ];
+    allowedUDPPorts = [
+      137   # Samba NetBIOS
+      138   # Samba NetBIOS
+      5353  # mDNS (Avahi)
+    ];
+  };
 
-  # Networking
-  networking.networkmanager.enable = true;
-  networking.firewall.enable = true;
-
-  # Time & Locale
   time.timeZone = "Asia/Yerevan";
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # Filesystem
-  fileSystems."/media" = {
-    device = "/dev/disk/by-label/RAID0";
-    fsType = "btrfs";
-    options = [ "defaults" "nofail" ];
+  # Hardware acceleration (GPU passthrough for Jellyfin)
+  hardware.graphics = {
+    enable = true;
+    extraPackages = with pkgs; [
+      intel-media-driver
+    ];
   };
+
+  users.groups.media = {};
+
+  users.users.gmglbn_0 = {
+    extraGroups = [ "media" "video" "render" ];
+  };
+
+  security.sudo.wheelNeedsPassword = false;
+  nix.settings.trusted-users = [ "root" "gmglbn_0" ];
+
+  services.tailscale.enable = true;
 
   # Samba
   services.samba = {
@@ -34,7 +58,7 @@
         "server string" = "akira";
         "security" = "user";
         "map to guest" = "bad user";
-        "hosts allow" = "192.168.106. 127.0.0.1 100. fe80::/10 fc00::/7 ::1 fddb:baba:dada::/48";
+        "hosts allow" = "192.168. 10. 127.0.0.1 100. fe80::/10 fc00::/7 ::1 fddb:baba:dada::/48";
         "server min protocol" = "SMB3_00";
         "client min protocol" = "SMB3_00";
         "log file" = "/var/log/samba/%m.log";
@@ -55,46 +79,34 @@
         "strict locking" = "no";
         "strict sync" = "no";
 
-        # Time Machine feat
+        # Apple extensions for macOS Finder performance
         "vfs objects" = "catia fruit streams_xattr";
         "fruit:aapl" = "yes";
         "fruit:nfs_aces" = "no";
-        "fruit:model" = "MacSamba";
+        "fruit:model" = "Macmini";
       };
       "media" = {
         "path" = "/media";
         "browseable" = "yes";
         "read only" = "no";
-        "guest ok" = "yes";
-        "create mask" = "0644";
-        "directory mask" = "0755";
-      };
-      "timemachine-dipierro" = {
-        "path" = "/media/timemachine/dipierro";
-        "valid users" = "dipierro";
-        "browseable" = "yes";
-        "writable" = "yes";
-        "fruit:time machine" = "yes";
-        "fruit:time machine max size" = "1536G";
-      };
-      "timemachine-gmglbn_0" = {
-        "path" = "/media/timemachine/gmglbn_0";
+        "guest ok" = "no";
         "valid users" = "gmglbn_0";
-        "browseable" = "yes";
-        "writable" = "yes";
-        "fruit:time machine" = "yes";
-        "fruit:time machine max size" = "1536G";
+        "force user" = "gmglbn_0";
+        "force group" = "media";
+        "create mask" = "0664";
+        "directory mask" = "0775";
       };
     };
   };
 
-  # Avahi 
+  # Avahi mDNS
   services.avahi = {
     enable = true;
     nssmdns4 = true;
-    publish = {
-      enable = true;
-      userServices = true;
+    settings.publish = {
+      disable-publishing = false;
+      disable-user-service-publishing = false;
+      publish-addresses = true;
     };
     extraServiceFiles = {
       smb = ''
@@ -109,14 +121,7 @@
           <service>
             <type>_device-info._tcp</type>
             <port>0</port>
-            <txt-record>model=TimeCapsule8,119</txt-record>
-          </service>
-          <service>
-            <type>_adisk._tcp</type>
-            <port>9</port>
-            <txt-record>sys=waMa=0,adVF=0x100</txt-record>
-            <txt-record>dk0=adVN=timemachine-dipierro,adVF=0x82</txt-record>
-            <txt-record>dk1=adVN=timemachine-gmglbn_0,adVF=0x82</txt-record>
+            <txt-record>model=Macmini</txt-record>
           </service>
         </service-group>
       '';
@@ -127,7 +132,7 @@
   services.webdav = {
     enable = true;
     user = "gmglbn_0";
-    group = "users";
+    group = "media";
     environmentFile = "/etc/nixos/secrets/webdav.env";
     settings = {
       address = "0.0.0.0";
@@ -143,11 +148,6 @@
           password = "{env}WEBDAV_PASS_GMGLBN_0";
           permissions = "CRUD";
         }
-        {
-          username = "dipierro";
-          password = "{env}WEBDAV_PASS_DIPIERRO";
-          permissions = "CRUD";
-        }
       ];
     };
   };
@@ -161,66 +161,175 @@
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
       User = "gmglbn_0";
-      Group = "users";
+      Group = "media";
+      UMask = "0002";
       ExecStart = "${pkgs.qbittorrent-nox}/bin/qbittorrent-nox --webui-port=8081";
       Restart = "on-failure";
     };
   };
 
-  # ── Docker ───────────────────────────────────────────────────────────────
-  virtualisation.docker.enable = true;
+  # Jellyfin
+  services.jellyfin = {
+    enable = true;
+    openFirewall = true;
+    user = "jellyfin";
+    group = "media";
+  };
+  users.users.jellyfin.extraGroups = [ "render" "video" ];
 
-
-  # Tailscale
-  services.tailscale.enable = true;
-
-  # ── Sudo ─────────────────────────────────────────────────────────────────
-  security.sudo.wheelNeedsPassword = false;
-
-  # Nix
-  nix.settings.trusted-users = [ "root" "gmglbn_0" "dipierro" ];
-
-  # SSH
-  services.openssh.settings = {
-    PasswordAuthentication = false;
-    PermitRootLogin = "prohibit-password";
+  # *arr stack
+  services.radarr = {
+    enable = true;
+    openFirewall = true;
+    user = "radarr";
+    group = "media";
   };
 
-  users.users.root.openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB8hdK1kb0EHpDzC5WTLkQ4kS5GFt8IBZRjjgNx7SKj8"
+  services.sonarr = {
+    enable = true;
+    openFirewall = true;
+    user = "sonarr";
+    group = "media";
+  };
+
+  services.prowlarr = {
+    enable = true;
+    openFirewall = true;
+  };
+
+  # Storage layout
+  systemd.tmpfiles.rules = [
+    "d /media           0775 gmglbn_0 media -"
+    "d /media/downloads 0775 gmglbn_0 media -"
+    "d /media/movies    0775 gmglbn_0 media -"
+    "d /media/shows     0775 gmglbn_0 media -"
+    "d /media/shared    0775 gmglbn_0 media -"
   ];
 
-  users.users.dipierro = {
-    isNormalUser = true;
-    description = "Avgustina DiPierro";
-    extraGroups = [ "wheel" ];
-    openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJprtCdLq8X4sYWZp3loq69iED8h1YEvfe2j3vUEIsVy"
+  # Reverse proxy
+  services.nginx = {
+    enable = true;
+    recommendedProxySettings = true;
+    recommendedGzipSettings = true;
+    virtualHosts."default" = {
+      default = true;
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:8082";
+        proxyWebsockets = true;
+      };
+    };
+  };
+
+  # Homepage dashboard
+  services.homepage-dashboard = {
+    enable = true;
+    listenPort = 8082;
+    allowedHosts = "*";
+    customJS = ''
+      // Dynamically adapt links to the host currently used to access the dashboard
+      const updateLinks = () => {
+        const host = window.location.hostname;
+        if (!host) return;
+        document.querySelectorAll('a[href]').forEach(a => {
+          if (a.href.includes('akira.dvk')) {
+            a.href = a.href.replace('akira.dvk', host);
+          }
+        });
+      };
+      document.addEventListener('DOMContentLoaded', updateLinks);
+      const observer = new MutationObserver(updateLinks);
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+    '';
+    settings = {
+      title = "Akira";
+      theme = "dark";
+      color = "slate";
+      headerStyle = "clean";
+      useEqualHeights = true;
+    };
+    widgets = [
+      {
+        resources = {
+          cpu = true;
+          memory = true;
+          disk = "/media";
+        };
+      }
+    ];
+    services = [
+      {
+        "Media & Streaming" = [
+          {
+            "Jellyfin" = {
+              icon = "jellyfin.png";
+              href = "http://akira.dvk:8096";
+              description = "Media streaming server";
+            };
+          }
+          {
+            "Immich" = {
+              icon = "immich.png";
+              href = "http://immich.dvk:2283";
+              description = "Self-hosted photo and video backup";
+            };
+          }
+        ];
+      }
+      {
+        "Downloads & Automation" = [
+          {
+            "qBittorrent" = {
+              icon = "qbittorrent.png";
+              href = "http://akira.dvk:8081";
+              description = "Torrent download client";
+            };
+          }
+          {
+            "Radarr" = {
+              icon = "radarr.png";
+              href = "http://akira.dvk:7878";
+              description = "Movie collection manager";
+            };
+          }
+          {
+            "Sonarr" = {
+              icon = "sonarr.png";
+              href = "http://akira.dvk:8989";
+              description = "TV series collection manager";
+            };
+          }
+          {
+            "Prowlarr" = {
+              icon = "prowlarr.png";
+              href = "http://akira.dvk:9696";
+              description = "Torrent indexer & proxy manager";
+            };
+          }
+        ];
+      }
+      {
+        "Storage & Sharing" = [
+          {
+            "Samba (SMB)" = {
+              icon = "samba.png";
+              href = "smb://akira.dvk/media";
+              description = "Network file share (/media)";
+            };
+          }
+          {
+            "WebDAV" = {
+              icon = "webdav.png";
+              href = "http://akira.dvk:8083";
+              description = "Remote WebDAV file access";
+            };
+          }
+        ];
+      }
     ];
   };
 
-  # Restic
-  services.restic.server = {
-    enable = true;
-    dataDir = "/media/restic";
-    appendOnly = false;
-    listenAddress = "8000";
-    privateRepos = true;
-    htpasswd-file = "/media/restic/.htpasswd";
-  };
-
-  networking.firewall.allowedTCPPorts = [ 445 8000 8081 8083 ];
-  networking.firewall.allowedUDPPorts = [ 5353 ];  # mDNS
-
-  # Create Time Machine directories on /media
-  systemd.tmpfiles.rules = [
-    "d /media/timemachine/dipierro  0770 dipierro  users -"
-    "d /media/timemachine/gmglbn_0  0770 gmglbn_0  users -"
-  ];
-
-  # QEMU Guest Agent
+  # QEMU Guest Agent (in case Proxmox uses agent)
   services.qemuGuest.enable = true;
 
-  # State version
-  system.stateVersion = "23.05";
+  system.stateVersion = "25.11";
 }

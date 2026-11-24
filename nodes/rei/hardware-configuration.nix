@@ -11,7 +11,6 @@
   boot.kernelModules = [ ];
   boot.extraModulePackages = [ ];
 
-  # ── Storage ──────────────────────────────────────────────────────────────
   fileSystems."/" =
     { device = "/dev/disk/by-uuid/85c72b48-2e17-4f30-beff-f996c4754a8e";
       fsType = "btrfs";

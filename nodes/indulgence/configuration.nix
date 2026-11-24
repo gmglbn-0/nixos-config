@@ -5,19 +5,18 @@
     ./hardware-configuration.nix
   ];
 
-  # ── Networking ───────────────────────────────────────────────────────────
   networking.firewall.enable = true;
-  networking.firewall.allowedTCPPorts = [ 3000 3001 3005 8080 8085 ];
+  networking.firewall.allowedTCPPorts = [ 3000 3001 3005 8080 8085 25565 ];
+  networking.firewall.allowedUDPPorts = [ 24454 25565 ];
 
-  # ── Time & Locale ────────────────────────────────────────────────────────
   time.timeZone = "Asia/Yerevan";
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # ── Docker ───────────────────────────────────────────────────────────────
+  # Containers
   virtualisation.docker.enable = true;
   virtualisation.oci-containers.backend = "docker";
 
-  # ── kaas-bot ─────────────────────────────────────────────────────────────
+  # kaas-bot
   virtualisation.oci-containers.containers.kaas-bot = {
     image = "kaas-bot";
     ports = [ "3005:3000" ];
@@ -25,14 +24,21 @@
     environmentFiles = [ "/data/kaas-bot/.env" ];
   };
 
-  # ── once-tagger ──────────────────────────────────────────────────────────
+  # once-tagger
   virtualisation.oci-containers.containers.once-tagger = {
     image = "once-tagger";
     volumes = [ "/data/once-tagger/data:/app/data" ];
     environmentFiles = [ "/data/once-tagger/.env" ];
   };
 
-  # ── OpenSpeedTest ────────────────────────────────────────────────────────
+  # meshtastic-tg-bot
+  virtualisation.oci-containers.containers.meshtastic-tg-bot = {
+    image = "meshtastic-tg-bot";
+    volumes = [ "/data/meshtastic-tg-bot/data:/app/data" ];
+    environmentFiles = [ "/data/meshtastic-tg-bot/.env" ];
+  };
+
+  # OpenSpeedTest
   virtualisation.oci-containers.containers.openspeedtest = {
     image = "openspeedtest/latest";
     ports = [
@@ -41,7 +47,7 @@
     ];
   };
 
-  # ── Firefly III ──────────────────────────────────────────────────────────
+  # Firefly III
   virtualisation.oci-containers.containers.firefly-iii-db = {
     image = "postgres:15";
     environment = {
@@ -81,7 +87,7 @@
     };
   };
 
-  # ── avb-builder ──────────────────────────────────────────────────────────
+  # avb-builder
   virtualisation.oci-containers.containers.avb-builder = {
     image = "avb-builder:latest";
     ports = [ "8085:8085" ];
@@ -96,7 +102,38 @@
     };
   };
 
-  # ── Directory rules & dev nodes ──────────────────────────────────────────
+  # Minecraft
+  virtualisation.oci-containers.containers.minecraft = {
+    image = "itzg/minecraft-server:latest";
+    ports = [
+      "25565:25565"
+      "24454:24454/udp"
+    ];
+    volumes = [
+      "/data/minecraft:/data"
+    ];
+    environment = {
+      EULA = "TRUE";
+      TYPE = "FABRIC";
+      VERSION = "26.3";
+      MEMORY = "2500M";
+      ONLINE_MODE = "TRUE";
+      USE_AIKAR_FLAGS = "true";
+      MOTD = "meow nya";
+      ENABLE_RCON = "false";
+      ENABLE_WHITELIST = "TRUE";
+      WHITELIST = "gmglbn_0,nikableh";
+      OPS = "gmglbn_0";
+      MODRINTH_PROJECTS = "simple-voice-chat:beta,fabric-api";
+      MODRINTH_ALLOWED_VERSION_TYPE = "beta";
+      MODRINTH_DOWNLOAD_DEPENDENCIES = "required";
+      MAX_PLAYERS = "10";
+      VIEW_DISTANCE = "10";
+      SIMULATION_DISTANCE = "8";
+    };
+  };
+
+  # Storage layout & dev nodes
   systemd.tmpfiles.rules = [
     "c! /dev/net/tun 0666 root root - 10:200"
     "d /data 0755 root root -"
@@ -104,6 +141,8 @@
     "d /data/kaas-bot/data 0755 gmglbn_0 users -"
     "d /data/once-tagger 0755 gmglbn_0 users -"
     "d /data/once-tagger/data 0755 gmglbn_0 users -"
+    "d /data/meshtastic-tg-bot 0755 gmglbn_0 users -"
+    "d /data/meshtastic-tg-bot/data 0755 gmglbn_0 users -"
     "d /data/firefly-iii 0755 gmglbn_0 users -"
     "d /data/firefly-iii/db 0755 gmglbn_0 users -"
     "d /data/firefly-iii/upload 0775 33 users -"
@@ -113,30 +152,12 @@
     "d /data/avb-builder/www 0755 gmglbn_0 users -"
     "d /data/avb-builder/www/ota 0755 gmglbn_0 users -"
     "d /data/avb-builder/www/builds 0755 gmglbn_0 users -"
+    "d /data/minecraft 0775 gmglbn_0 users -"
   ];
 
-  # ── Tailscale ────────────────────────────────────────────────────────────
   services.tailscale.enable = true;
 
-  # ── SSH ──────────────────────────────────────────────────────────────────
-  services.openssh.settings = {
-    PasswordAuthentication = false;
-    PermitRootLogin = "prohibit-password";
-  };
 
-  users.users.root.openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB8hdK1kb0EHpDzC5WTLkQ4kS5GFt8IBZRjjgNx7SKj8"
-  ];
-
-  # ── Shell & Utilities ───────────────────────────────────────────────────
-  programs.zsh.enable = true;
-  programs.zsh.ohMyZsh = {
-    enable = true;
-    plugins = [ "git" "sudo" ];
-  };
-  users.defaultUserShell = pkgs.zsh;
-
-  # ── User ─────────────────────────────────────────────────────────────────
   users.users.gmglbn_0 = {
     extraGroups = [ "docker" ];
     packages = with pkgs; [
@@ -145,12 +166,8 @@
     ];
   };
 
-  # ── Sudo ─────────────────────────────────────────────────────────────────
   security.sudo.wheelNeedsPassword = false;
-
-  # ── Nix ──────────────────────────────────────────────────────────────────
   nix.settings.trusted-users = [ "root" "gmglbn_0" ];
 
-  # ── State version ────────────────────────────────────────────────────────
   system.stateVersion = "25.11";
 }

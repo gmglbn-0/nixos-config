@@ -5,20 +5,16 @@
     ./hardware-configuration.nix
   ];
 
-  # ── Boot ─────────────────────────────────────────────────────────────────
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  # ── Networking ───────────────────────────────────────────────────────────
   networking.networkmanager.enable = true;
   networking.firewall.enable = true;
   networking.firewall.allowedTCPPorts = [ 3000 3001 3005 8080 ];
 
-  # ── Time & Locale ────────────────────────────────────────────────────────
   time.timeZone = "Asia/Yerevan";
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # ── Audio ────────────────────────────────────────────────────────────────
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
   services.pipewire = {
@@ -28,14 +24,12 @@
     pulse.enable = true;
   };
 
-  # ── Bluetooth ────────────────────────────────────────────────────────────
   hardware.bluetooth.enable = true;
   hardware.bluetooth.powerOnBoot = true;
 
-  # ── Hardware acceleration ────────────────────────────────────────────────
   hardware.graphics.enable = true;
 
-  # ── Power management & Lid handling ──────────────────────────────────────
+  # Power management & headless lid behavior
   powerManagement.enable = true;
 
   # Disable sleep on lid close so it operates as a closed headless server
@@ -56,7 +50,7 @@
     };
   };
 
-  # ── Docker ───────────────────────────────────────────────────────────────
+  # Containers
   virtualisation.docker = {
     enable = true;
     daemon.settings = {
@@ -65,7 +59,7 @@
   };
   virtualisation.oci-containers.backend = "docker";
 
-  # ── kaas-bot ─────────────────────────────────────────────────────────────
+  # kaas-bot
   virtualisation.oci-containers.containers.kaas-bot = {
     image = "kaas-bot";
     ports = [ "3005:3000" ];
@@ -73,14 +67,14 @@
     environmentFiles = [ "/data/kaas-bot/.env" ];
   };
 
-  # ── once-tagger ──────────────────────────────────────────────────────────
+  # once-tagger
   virtualisation.oci-containers.containers.once-tagger = {
     image = "once-tagger";
     volumes = [ "/data/once-tagger/data:/app/data" ];
     environmentFiles = [ "/data/once-tagger/.env" ];
   };
 
-  # ── OpenSpeedTest ────────────────────────────────────────────────────────
+  # OpenSpeedTest
   virtualisation.oci-containers.containers.openspeedtest = {
     image = "openspeedtest/latest";
     ports = [
@@ -89,7 +83,7 @@
     ];
   };
 
-  # ── Firefly III ──────────────────────────────────────────────────────────
+  # Firefly III
   virtualisation.oci-containers.containers.firefly-iii-db = {
     image = "postgres:15";
     environment = {
@@ -129,7 +123,7 @@
     };
   };
 
-  # ── Directory rules ──────────────────────────────────────────────────────
+  # Storage layout
   systemd.tmpfiles.rules = [
     "d /data 0755 root root -"
     "d /data/kaas-bot 0755 gmglbn_0 users -"
@@ -141,26 +135,9 @@
     "d /data/firefly-iii/upload 0775 33 users -"
   ];
 
-  # ── Tailscale ────────────────────────────────────────────────────────────
   services.tailscale.enable = true;
 
-  # ── SSH ──────────────────────────────────────────────────────────────────
-  services.openssh.settings = {
-    PasswordAuthentication = false;
-    PermitRootLogin = "prohibit-password";
-  };
 
-  users.users.root.openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB8hdK1kb0EHpDzC5WTLkQ4kS5GFt8IBZRjjgNx7SKj8"
-  ];
-
-  # ── Shell & Utilities ───────────────────────────────────────────────────
-  programs.zsh.enable = true;
-  programs.zsh.ohMyZsh = {
-    enable = true;
-    plugins = [ "git" "sudo" ];
-  };
-  users.defaultUserShell = pkgs.zsh;
   environment.systemPackages = [
     pkgs.hdparm
     pkgs.lm_sensors
@@ -168,7 +145,6 @@
     pkgs.hddtemp
   ];
 
-  # ── User ─────────────────────────────────────────────────────────────────
   users.users.gmglbn_0 = {
     extraGroups = [ "docker" ];
     packages = with pkgs; [
@@ -178,13 +154,10 @@
     ];
   };
 
-  # ── Sudo ─────────────────────────────────────────────────────────────────
   security.sudo.wheelNeedsPassword = false;
-
-  # ── Nix ──────────────────────────────────────────────────────────────────
   nix.settings.trusted-users = [ "root" "gmglbn_0" ];
 
-  # ── Nightly auto-update ───────────────────────────────────────────────────
+  # Nightly auto-update
   services.nixos-autoupdate = {
     enable = false;
     selfNode = "bimbo";
@@ -198,6 +171,5 @@
     ];
   };
 
-  # ── State version ────────────────────────────────────────────────────────
   system.stateVersion = "25.11";
 }

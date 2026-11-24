@@ -5,40 +5,22 @@
     ./hardware-configuration.nix
   ];
 
-  # Networking
   networking.firewall.enable = true;
-  networking.firewall.allowedTCPPorts = [ 2283 ];
 
-  # Time & Locale
   time.timeZone = "Asia/Yerevan";
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # Tailscale
-  services.tailscale.enable = true;
 
-  # SSH
-  services.openssh.settings = {
-    PasswordAuthentication = false;
-    PermitRootLogin = "prohibit-password";
-  };
-
-  users.users.root.openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB8hdK1kb0EHpDzC5WTLkQ4kS5GFt8IBZRjjgNx7SKj8"
-  ];
-
-  # Sudo & Nix permissions
   security.sudo.wheelNeedsPassword = false;
   nix.settings.trusted-users = [ "root" "gmglbn_0" ];
 
-  # Hardware acceleration
   hardware.graphics.enable = true;
 
-  # ── Docker ───────────────────────────────────────────────────────────────
+  # Containers
   virtualisation.docker.enable = true;
-
-  # ── Immich ───────────────────────────────────────────────────────────────
   virtualisation.oci-containers.backend = "docker";
 
+  # Immich
   virtualisation.oci-containers.containers.immich-server = {
     image = "ghcr.io/immich-app/immich-server:release";
     ports = [ "2283:2283" ];
@@ -83,7 +65,7 @@
     extraOptions = [ "--network=immich" "--shm-size=128mb" ];
   };
 
-  # Create the Docker network for Immich before containers start
+  # Create Docker network for Immich before containers start
   systemd.services.docker-immich-network = {
     description = "Create Docker network for Immich";
     after = [ "docker.service" ];
@@ -95,13 +77,12 @@
     };
   };
 
-  # Ensure directory structures exist for Immich
+  # Storage layout
   systemd.tmpfiles.rules = [
     "d /mnt/immich/im        0755 gmglbn_0 users -"
     "d /mnt/immich/im/upload 0755 gmglbn_0 users -"
     "d /mnt/immich/im/db     0755 gmglbn_0 users -"
   ];
 
-  # State version
   system.stateVersion = "25.11";
 }

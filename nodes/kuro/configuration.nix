@@ -5,26 +5,23 @@
     ./hardware-configuration.nix
   ];
 
-  # ── Bootloader ───────────────────────────────────────────────────────────
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  # ── Networking & Hostname ────────────────────────────────────────────────
   networking.networkmanager.enable = true;
   networking.firewall.enable = true;
 
-  # ── Time & Locale ────────────────────────────────────────────────────────
   time.timeZone = "Asia/Yerevan";
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # ── User Account for TV Auto-login ───────────────────────────────────────
+  # TV auto-login user
   users.users.tv = {
     isNormalUser = true;
     description = "Living Room TV User";
     extraGroups = [ "wheel" "video" "audio" "networkmanager" "input" ];
   };
 
-  # ── Desktop & TV Interface (KDE Plasma 6 + Plasma Bigscreen TV Box UI) ───
+  # Desktop environment (KDE Plasma Bigscreen)
   services.xserver.enable = true;
   services.desktopManager.plasma6.enable = true;
 
@@ -40,7 +37,7 @@
     defaultSession = "plasma";
   };
 
-  # ── Graphics & Hardware Acceleration (Intel N100 Alder Lake-N) ───────────
+  # Hardware acceleration (Intel N100 Alder Lake-N)
   hardware.graphics = {
     enable = true;
     extraPackages = with pkgs; [
@@ -50,7 +47,6 @@
     ];
   };
 
-  # ── Audio & Passthrough (PipeWire) ───────────────────────────────────────
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
   services.pipewire = {
@@ -60,13 +56,13 @@
     pulse.enable = true;
   };
 
-  # ── Bluetooth (Android TV Remote & Gamepads) ─────────────────────────────
+  # Bluetooth (Android TV remote & gamepads)
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = true;
   };
 
-  # ── System Packages & HTPC Software ──────────────────────────────────────
+  # Packages
   environment.systemPackages = with pkgs; [
     # TV UI & Media Players
     kdePackages.plasma-bigscreen
@@ -85,7 +81,6 @@
     curl
   ];
 
-  # ── Power & Display Rules ────────────────────────────────────────────────
   powerManagement.enable = true;
 
   system.stateVersion = "24.11";

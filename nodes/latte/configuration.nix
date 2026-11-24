@@ -5,7 +5,6 @@
     ./hardware-configuration.nix
   ];
 
-  # Boot
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.kernelPackages = pkgs.linuxPackages_6_12;
@@ -22,15 +21,13 @@
     }
   ];
 
-  # Networking
   networking.networkmanager.enable = true;
   networking.firewall.enable = false;
 
-  # Time & Locale
   time.timeZone = "Asia/Yerevan";
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # Phosh
+  # Phosh mobile desktop
   services.xserver = {
     enable = true;
     desktopManager.phosh = {
@@ -39,11 +36,9 @@
       user = "gmglbn_0";
     };
   };
-  
-  # Touchscreen
+
   services.libinput.enable = true;
 
-  # Audio
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
   services.pipewire = {
@@ -53,22 +48,15 @@
     pulse.enable = true;
   };
 
-  # Tailscale
   services.tailscale.enable = true;
 
-  # Programs
   programs.firefox.enable = true;
-  programs.zsh.enable = true;
-  users.defaultUserShell = pkgs.zsh;
 
-  # System packages
   environment.systemPackages = with pkgs; [
     lshw
   ];
 
-  # ── Sudo ─────────────────────────────────────────────────────────────────
   security.sudo.wheelNeedsPassword = false;
 
-  # State version
   system.stateVersion = "24.11";
 }

@@ -34,5 +34,6 @@ else
     --target-host "$HOST" \
     --build-host "$BUILD_HOST" \
     --use-substitutes \
+    --sudo \
     "${EXTRA_ARGS[@]}"
 fi

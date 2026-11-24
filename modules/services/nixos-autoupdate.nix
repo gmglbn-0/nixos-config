@@ -3,7 +3,7 @@
 let
   cfg = config.services.nixos-autoupdate;
 
-  # ── Script ────────────────────────────────────────────────────────────────
+  # Script
   # Nodes is a list of { name, host, arch } attrsets, serialised for bash.
   nodesBash = lib.concatMapStringsSep "\n" (n:
     let
@@ -26,7 +26,7 @@ let
     text = ''
       set -euo pipefail
 
-      # ── Load Telegram credentials ─────────────────────────────────────────
+      # Load Telegram credentials
       # shellcheck source=/dev/null
       source "${cfg.telegramCredentialsFile}"
       : "''${BOT_TOKEN:?BOT_TOKEN missing from credentials file}"
@@ -34,13 +34,13 @@ let
 
       API="https://api.telegram.org/bot$BOT_TOKEN"
 
-      # ── Node list ─────────────────────────────────────────────────────────
+      # Node list
       declare -a NODES=()
       declare -A HOSTS=()
       declare -A BUILD_HOSTS=()
       ${nodesBash}
 
-      # ── Helpers ───────────────────────────────────────────────────────────
+      # Helpers
       tg_send() {
         local text="$1" extra="''${2:-}"
         curl -sf -X POST "$API/sendMessage" \
@@ -63,7 +63,7 @@ let
         > /dev/null || true
       }
 
-      # ── Stage 1: Update flake ─────────────────────────────────────────────
+      # Stage 1: Update flake
       echo "[autoupdate] Pulling latest commits..."
       cd "${cfg.flakeDir}"
       git pull --ff-only
@@ -71,7 +71,7 @@ let
       echo "[autoupdate] Updating flake inputs..."
       nix flake update 2>&1 | tee /tmp/nixos-autoupdate-flake-update.log
 
-      # ── Stage 2: Pre-build all nodes ──────────────────────────────────────
+      # Stage 2: Pre-build all nodes
       declare -A NEW_CLOSURES=()
       declare -A BUILD_LOGS=()
 
@@ -104,7 +104,7 @@ let
         fi
       done
 
-      # ── Stage 3: Compute diffs & send Telegram messages ───────────────────
+      # Stage 3: Compute diffs & send Telegram messages
 
       for node in "''${NODES[@]}"; do
         if [ "''${BUILD_LOGS[$node]:-}" = "FAILED" ]; then
@@ -154,7 +154,7 @@ let
             }')" > /dev/null
       done
 
-      # ── Stage 4: Poll for responses until next calendar event ─────────────
+      # Stage 4: Poll for responses until next calendar event
       # Timer fires at 05:00 daily → wait up to 23h for replies (covers ~12:00)
       DEADLINE=$(( $(date +%s) + 23 * 3600 ))
       LAST_UPDATE_ID=0
@@ -267,7 +267,7 @@ let
 
 in
 {
-  # ── Options ───────────────────────────────────────────────────────────────
+  # Options
   options.services.nixos-autoupdate = {
     enable = lib.mkEnableOption "nightly NixOS flake auto-update with Telegram approval";
 
@@ -323,7 +323,7 @@ in
     };
   };
 
-  # ── Implementation ────────────────────────────────────────────────────────
+  # Implementation
   config = lib.mkIf cfg.enable {
     # Enable x86_64 binfmt emulation only if no remote x86 build host is configured
     boot.binfmt.emulatedSystems = lib.mkIf (cfg.x86BuildHost == null) [ "x86_64-linux" ];
