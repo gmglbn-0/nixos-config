@@ -72,6 +72,22 @@
     };
   };
 
+  # kosh looks for /etc/bash.bashrc when init_moods includes bash; load bash-completion without overriding kosh's PS1
+  environment.etc."bash.bashrc".text = ''
+    if shopt -q progcomp &>/dev/null; then
+      . "${pkgs.bash-completion}/etc/profile.d/bash_completion.sh"
+      nullglobStatus=$(shopt -p nullglob)
+      shopt -s nullglob
+      for p in $NIX_PROFILES; do
+        for m in "$p/etc/bash_completion.d/"*; do
+          . "$m"
+        done
+      done
+      eval "$nullglobStatus"
+      unset nullglobStatus p m
+    fi
+  '';
+
   systemd.tmpfiles.rules = lib.mkIf (config.programs._1password-gui.enable or false) [
     "L+ /opt/1Password/op-ssh-sign - - - - ${pkgs._1password-gui}/bin/op-ssh-sign"
   ];
