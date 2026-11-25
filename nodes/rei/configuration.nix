@@ -70,14 +70,8 @@ in
   # Power management & battery lifespan
   powerManagement.enable = true;
 
-  # Battery charge threshold to extend battery lifespan (60% limit)
-  services.udev.extraRules = ''
-    SUBSYSTEM=="power_supply", KERNEL=="macsmc-battery", ATTR{charge_control_end_threshold}="60"
-  '';
-
   virtualisation.docker.enable = true;
   services.tailscale.enable = true;
-
 
   nixpkgs.config.chromium.enableWideVine = true;
 
