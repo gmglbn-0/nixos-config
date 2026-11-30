@@ -150,7 +150,7 @@ in
   nix.distributedBuilds = true;
   nix.buildMachines = [
     {
-      hostName = "indulgence";
+      hostName = "immich";
       system = "x86_64-linux";
       protocol = "ssh-ng";
       sshUser = "gmglbn_0";

@@ -42,6 +42,11 @@
       url = "git+https://github.com/fennec-support/kosh.git?submodules=1";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    kait2en = {
+      url = "github:gmglbn-0/nixos-kait2en";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = inputs @ { self, nixpkgs, nixos-hardware, lanzaboote, disko, kosh, ... }:

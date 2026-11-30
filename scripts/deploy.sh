@@ -2,11 +2,11 @@
 set -euo pipefail
 
 # nixos-config deployment helper
-# Builds on remote x86_64 builder ('indulgence') to avoid slow emulation / compilation on Apple Silicon (ARM64).
+# Builds on remote x86_64 builder ('immich') to avoid slow emulation / compilation on Apple Silicon (ARM64).
 
 HOST="${1:-}"
 ACTION="${2:-switch}"
-BUILD_HOST="${BUILD_HOST:-indulgence}"
+BUILD_HOST="${BUILD_HOST:-immich}"
 
 if [ -z "$HOST" ]; then
   echo "Usage: $0 <host> [switch|boot|test|build] [extra nixos-rebuild flags...]"
@@ -15,9 +15,9 @@ if [ -z "$HOST" ]; then
   echo "  akira, bimbo, immich, latte, loona, maid, rei"
   echo ""
   echo "Examples:"
-  echo "  $0 maid switch               # Build on indulgence, deploy to maid"
+  echo "  $0 maid switch               # Build on immich, deploy to maid"
   echo "  $0 maid switch -S            # Ask for sudo password (if passwordless sudo is not yet active)"
-  echo "  $0 maid build                # Build on indulgence and save result locally"
+  echo "  $0 maid build                # Build on immich and save result locally"
   echo "  $0 rei switch                # Rebuild local machine rei"
   exit 1
 fi

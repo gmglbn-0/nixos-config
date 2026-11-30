@@ -180,6 +180,26 @@
         "type": "github"
       }
     },
+    "kait2en": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795878123,
+        "narHash": "sha256-AIsy4lH03hTe3NvH6h4yyiUBfTV06tHH65iGQIf+oqU=",
+        "owner": "gmglbn-0",
+        "repo": "nixos-kait2en",
+        "rev": "618d23eb17816cff1c52dbc4241b90fa2a7116a6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "gmglbn-0",
+        "repo": "nixos-kait2en",
+        "type": "github"
+      }
+    },
     "kosh": {
       "inputs": {
         "nixpkgs": [
@@ -318,6 +338,7 @@
         "apple-silicon": "apple-silicon",
         "disko": "disko",
         "helium": "helium",
+        "kait2en": "kait2en",
         "kosh": "kosh",
         "lanzaboote": "lanzaboote",
         "nixos-hardware": "nixos-hardware",

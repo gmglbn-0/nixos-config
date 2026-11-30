@@ -13,6 +13,10 @@
 
   security.sudo.wheelNeedsPassword = false;
   nix.settings.trusted-users = [ "root" "gmglbn_0" ];
+  nix.settings.sandbox = false;
+  users.users.gmglbn_0.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOesSEfF3CY4Tymh3Vh1tyXZZh9p64qrDv2t+8mdbJKR root@rei"
+  ];
 
   hardware.graphics.enable = true;
 
