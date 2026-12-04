@@ -1,0 +1,13 @@
+{
+  "uuid": "power-limit@furrnace",
+  "name": "Furrnace Power Limit",
+  "description": "Quick Settings slider for Intel RAPL Power Limit (PL1) and Turbo Boost toggle.",
+  "shell-version": [
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
+  "version": 1
+}

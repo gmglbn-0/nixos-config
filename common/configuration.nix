@@ -36,8 +36,14 @@
     ncdu
     rsync
     unzip
+    p7zip
+    unrar
+    pciutils
+    usbutils
+    e2fsprogs
     hyfetch
     fastfetch
+    nodejs_22
   ];
 
   services.openssh = {
@@ -92,6 +98,8 @@
     "L+ /opt/1Password/op-ssh-sign - - - - ${pkgs._1password-gui}/bin/op-ssh-sign"
   ];
   
+  environment.shells = [ pkgs.kosh ];
+
   users = {
     defaultUserShell = pkgs.kosh;
     users = {
